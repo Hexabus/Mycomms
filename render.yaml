@@ -1,0 +1,34 @@
+services:  
+  # Main App (Your Frontend + API)  
+  - type: web  
+    name: mycomms-core  
+    env: node  
+    plan: pro  # $7/month (cheapest reliable tier)  
+    buildCommand: npm run build  
+    startCommand: npm start  
+    envVars:  
+      - key: DATABASE_URL  # Auto-links to Postgres below  
+        fromDatabase:   
+          name: postgres-db  
+          property: connectionUrl  
+      - key: ROCKETCHAT_URL  
+        value: https://your-rocketchat.onrender.com  # We'll create this next  
+  
+  # Database (Stores tenant/project/subcontractor data)  
+  - type: postgres  
+    name: postgres-db  
+    plan: starter  # Free tier works for testing  
+    disk: 5gb  
+  
+  # Cron Job (Revokes subcontractor access automatically)  
+  - type: cron  
+    name: revoke-expired-access  
+    schedule: "0 0 * * *"  # Runs daily at midnight  
+    command: npx ts-node ./scripts/expireGuests.ts  
+    envVars:  
+      - key: DATABASE_URL  
+        fromDatabase:   
+          name: postgres-db  
+          property: connectionUrl  
+      - key: ROCKETCHAT_ADMIN_TOKEN  
+        value: YOUR_ADMIN_TOKEN  # Get this from Rocket.Chat later  
